@@ -347,8 +347,9 @@ try:
     predictor = load_predictor(feat_df)
     model_results = load_model_results()
     models_ready = True
-except Exception:
+except Exception as e:
     models_ready = False
+    load_error = e
 
 # Hero
 st.markdown(
@@ -364,7 +365,8 @@ st.markdown(
 )
 
 if not models_ready:
-    st.error("Models not found. Run `python train.py` first, then restart the app.")
+    st.error("Models failed to load. See the error details below — likely a package version mismatch.")
+    st.exception(load_error)
     st.stop()
 
 tabs = st.tabs(["📊 EDA Explorer", "🎯 Pre-Match Predictor", "📈 Live Win Probability", "🤖 Model Comparison", "🏆 Team Analytics"])
