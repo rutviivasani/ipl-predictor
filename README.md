@@ -60,7 +60,7 @@ Measured on the held-out latest 20% of matches:
 git clone https://github.com/rutviivasani/ipl-predictor.git
 cd ipl-predictor
 pip install -r requirements.txt
-streamlit run app/streamlit_app.py
+python -m streamlit run app/streamlit_app.py
 ```
 
 Tested on Python 3.13. The trained models are already in `models/`. To retrain everything (a few minutes):
