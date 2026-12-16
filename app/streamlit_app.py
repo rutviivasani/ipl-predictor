@@ -14,7 +14,6 @@ from predictor import IPLPredictor
 # ── Page config ──────────────────────────────────────────────────────────────
 st.set_page_config(
     page_title="IPL Match Predictor Pro",
-    page_icon="🏏",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -22,150 +21,180 @@ st.set_page_config(
 MODELS_DIR = Path(__file__).parent.parent / "models"
 DATA_DIR = Path(__file__).parent.parent / "data"
 
-# ── Design tokens (kept in sync with .streamlit/config.toml) ─────────────────
-BG = "#0A0E16"
-CARD = "#131A2A"
-CARD2 = "#161E30"
-BORDER = "rgba(255,255,255,0.10)"
-BORDER_STRONG = "rgba(255,255,255,0.16)"
-GRID = "rgba(255,255,255,0.06)"
-TEXT = "#EAEEF6"
-TEXT_DIM = "#8B93A7"
-TEXT_FAINT = "#5B6478"
-TEAL = "#17D9BE"
-BLUE = "#2E8BE6"
-GOLD = "#F4C430"
-DANGER = "#F0596B"
-SUCCESS = "#2ED88A"
+# ── Design tokens (warm cream / coffee palette, kept in sync with .streamlit/config.toml) ──
+BG = "#fff1d6"
+CARD = "#fffaf0"
+CARD2 = "#fff3dc"
+BORDER = "rgba(59,42,32,0.14)"
+BORDER_STRONG = "rgba(59,42,32,0.26)"
+GRID = "rgba(59,42,32,0.08)"
+TEXT = "#3b2a20"
+TEXT_DIM = "#7a6354"
+TEXT_FAINT = "#a08b79"
+ACCENT = "#ff9f1c"     # sunny orange-yellow
+SUN = "#ffc233"        # floodlight yellow
+SKY = "#2f8fdc"        # clear sky blue
+BALL = "#e63946"       # cricket-ball red
+PITCH = "#2bb673"      # pitch green
+DANGER = "#e63946"
+SUCCESS = "#2bb673"
+
+# Continuous colour scales (low -> high)
+SCALE_AMBER = [[0, "#ffe9a8"], [0.5, "#ff9f1c"], [1, "#e63946"]]
+SCALE_COFFEE = [[0, "#d9f3e6"], [0.5, "#2bb673"], [1, "#0b6e4f"]]
+SCALE_DIVERGING = [[0, "#e63946"], [0.5, "#fffaf0"], [1, "#2bb673"]]
 
 # ── Global CSS ─────────────────────────────────────────────────────────────────
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Homemade+Apple&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
-html, body, [class*="css"] { font-family: 'Inter', -apple-system, sans-serif; }
+html, body, [class*="css"] { font-family: 'DM Sans', system-ui, sans-serif; color: #3b2a20; }
 
-/* Ambient stadium-glow backdrop */
-.stApp, [data-testid="stAppViewContainer"] {
-  background-color: #0A0E16;
-  background-image:
-    radial-gradient(circle at 12% -5%, rgba(23,217,190,0.14), transparent 38%),
-    radial-gradient(circle at 88% 0%, rgba(46,139,230,0.13), transparent 42%),
-    radial-gradient(circle at 50% 115%, rgba(244,196,48,0.06), transparent 45%),
-    linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
-  background-size: auto, auto, auto, 42px 42px, 42px 42px;
-}
+[data-testid="stHeader"] { background: transparent; }
 
 /* Layout */
-.main .block-container { max-width: 1320px; padding-top: 1.6rem; padding-bottom: 3rem; }
+.main .block-container { max-width: 1240px; padding-top: 2rem; padding-bottom: 3rem; }
 [data-testid="stToolbar"] { visibility: hidden; height: 0; }
 footer { visibility: hidden; }
-[data-testid="stDecoration"] { background: linear-gradient(90deg, #17D9BE, #2E8BE6, #F4C430); height: 3px; }
+[data-testid="stDecoration"] { display: none; }
 
 /* Headings */
-h1, h2, h3 { font-family: 'Sora', sans-serif !important; font-weight: 700 !important; letter-spacing: -0.01em; }
-[data-testid="stCaptionContainer"], .stCaption { color: #5B6478 !important; }
+h1, h2, h3 { font-family: 'DM Sans', sans-serif !important; font-weight: 700 !important;
+  letter-spacing: -0.015em; color: #2a1a10; }
+[data-testid="stCaptionContainer"], .stCaption, [data-testid="stCaptionContainer"] p {
+  color: #6b5547 !important; opacity: 1 !important; font-family: 'Lora', Georgia, serif !important; font-size: 0.92rem !important; }
+.stMarkdown strong { font-weight: 700; color: #2a1a10; }
+label p, [data-baseweb="tab"] p, [data-baseweb="radio"] p, div.stButton p { font-family: 'DM Sans', sans-serif !important; }
 
 /* Hero */
-.hero { text-align: center; padding: 0; display: flex; align-items: center; justify-content: center;
-  gap: 0.9rem; flex-wrap: wrap; margin-bottom: 1rem; }
-.hero-badge { font-size: 1.9rem; filter: drop-shadow(0 4px 14px rgba(23,217,190,0.35)); }
-.hero h1 { font-size: 1.7rem !important; margin: 0 !important; font-weight: 800 !important;
-  background: linear-gradient(135deg, #ffffff 15%, #17D9BE 80%);
-  -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hero h1 span { background: linear-gradient(135deg, #17D9BE, #2E8BE6);
-  -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hero-sub { color: #8B93A7; font-size: 0.85rem; text-align: left; max-width: 380px; margin: 0; line-height: 1.35; }
-.hero-pills { display: none; }
-.pill { background: #131A2A; border: 1px solid rgba(255,255,255,0.10); color: #8B93A7;
-  padding: 0.38rem 0.9rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; }
+.hero { text-align: center; margin: 0.4rem 0 1.6rem; }
+.hero h1 { font-size: 2.5rem !important; margin: 0 !important; font-weight: 700 !important; color: #3b2a20; line-height: 1.05; }
+.hero-script { display: block; font-family: 'Homemade Apple', cursive; font-weight: 400; color: #e63946;
+  font-size: 1.5rem; margin-top: 0.55rem; line-height: 1.4; }
+.hero .hero-sub { display: block; font-family: 'Lora', Georgia, serif; font-style: italic; color: #6b5547; font-size: 0.98rem;
+  margin: 0.6rem auto 0 !important; width: min(560px, 100%); text-align: center; line-height: 1.5; }
 
-/* Tabs -> pill segmented control */
-.stTabs [data-baseweb="tab-list"] { gap: 4px; background: #131A2A; padding: 6px; border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.10); width: fit-content; margin: 0 auto 1.3rem auto; }
-.stTabs [data-baseweb="tab"] { height: 42px; border-radius: 999px; padding: 0 20px; color: #8B93A7;
-  font-weight: 600; font-size: 0.86rem; background: transparent; }
-.stTabs [aria-selected="true"] { background: linear-gradient(135deg, #17D9BE, #2E8BE6); color: #06121A !important; }
-.stTabs [data-baseweb="tab-highlight"] { display: none; }
+/* Tabs -> quiet underline tabs */
+.stTabs [data-baseweb="tab-list"] { gap: 6px; background: transparent; padding: 0; border-radius: 0;
+  border-bottom: 1px solid rgba(59,42,32,0.18); width: 100%; justify-content: center; margin: 0 0 1.6rem 0; }
+.stTabs [data-baseweb="tab"] { height: 46px; padding: 0 18px; color: #7a6354; font-weight: 500;
+  font-size: 0.95rem; background: transparent; border-radius: 0; font-family: 'DM Sans', sans-serif; }
+.stTabs [data-baseweb="tab"]:hover { color: #3b2a20; background: transparent; }
+.stTabs [aria-selected="true"] { color: #3b2a20 !important; font-weight: 700; }
+.stTabs [data-baseweb="tab-highlight"] { background: linear-gradient(90deg, #e63946, #ff9f1c) !important; height: 4px !important; border-radius: 4px; }
 .stTabs [data-baseweb="tab-border"] { display: none; }
 
 /* Buttons */
 div.stButton > button {
-  background: linear-gradient(135deg, #17D9BE, #2E8BE6); color: #06121A; border: none;
-  border-radius: 12px; font-weight: 700; padding: 0.7rem 1.4rem; letter-spacing: 0.01em;
-  box-shadow: 0 8px 24px -8px rgba(23,217,190,0.45); transition: transform 0.15s ease, box-shadow 0.15s ease; }
-div.stButton > button:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -8px rgba(23,217,190,0.6); color: #06121A; }
+  background: #e63946; color: #fffaf0; border: none; border-radius: 999px; font-weight: 700;
+  padding: 0.75rem 1.6rem; letter-spacing: 0.01em; font-family: 'DM Sans', sans-serif;
+  box-shadow: 0 10px 24px -10px rgba(230,57,70,0.7); transition: background 0.15s ease, transform 0.15s ease; }
+div.stButton > button:hover { background: #ff9f1c; color: #2a1a10; transform: translateY(-1px); }
 div.stButton > button:active { transform: translateY(0); }
+div.stButton > button p { font-family: 'DM Sans', sans-serif; }
 
 /* Metrics */
-div[data-testid="stMetric"] { background: linear-gradient(180deg, #161E30, #131A2A);
-  border: 1px solid rgba(255,255,255,0.10); border-radius: 14px; padding: 0.9rem 1rem; }
-div[data-testid="stMetricLabel"] { color: #8B93A7 !important; font-size: 0.76rem !important;
-  text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600 !important; }
-div[data-testid="stMetricValue"] { font-family: 'Sora', sans-serif !important; font-weight: 700 !important; }
+div[data-testid="stMetric"] { background: #fffaf0; border: 1px solid rgba(59,42,32,0.14);
+  border-radius: 16px; padding: 0.95rem 1.1rem; box-shadow: 0 6px 18px -14px rgba(59,42,32,0.5); }
+div[data-testid="stMetricLabel"] { color: #7a6354 !important; font-size: 0.74rem !important;
+  text-transform: uppercase; letter-spacing: 0.07em; font-weight: 700 !important; font-family: 'DM Sans', sans-serif; }
+div[data-testid="stMetricValue"] { font-family: 'DM Sans', sans-serif !important; font-weight: 700 !important; color: #2a1a10; }
 
 /* Plotly chart cards */
-div[data-testid="stPlotlyChart"] { background: #131A2A; border: 1px solid rgba(255,255,255,0.10);
-  border-radius: 14px; padding: 0.7rem 0.7rem 0.2rem; box-shadow: 0 4px 24px -10px rgba(0,0,0,0.55);
+div[data-testid="stPlotlyChart"] { background: #fffaf0; border: 1px solid rgba(59,42,32,0.14);
+  border-radius: 16px; padding: 0.7rem 0.7rem 0.2rem; box-shadow: 0 8px 24px -16px rgba(59,42,32,0.55);
   box-sizing: border-box !important; overflow: hidden !important; }
 div[data-testid="stPlotlyChart"] > div { box-sizing: border-box !important; }
 
 /* Dataframes */
-div[data-testid="stDataFrame"] { border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,0.10); }
+div[data-testid="stDataFrame"] { border-radius: 16px; overflow: hidden; border: 1px solid rgba(59,42,32,0.14); }
 
 /* Inputs */
 .stSelectbox label, .stRadio label, .stSlider label, .stNumberInput label, .stMultiSelect label {
-  font-weight: 600 !important; color: #8B93A7 !important; font-size: 0.85rem !important; }
-div[data-baseweb="select"] > div { background: #161E30 !important; border-radius: 10px !important; }
+  font-weight: 700 !important; color: #5a4234 !important; font-size: 0.85rem !important; font-family: 'DM Sans', sans-serif !important; }
+div[data-baseweb="select"] > div { background: #fffaf0 !important; border-radius: 12px !important;
+  border-color: rgba(59,42,32,0.18) !important; }
+div[data-baseweb="input"], div[data-testid="stNumberInput"] input { background: #fffaf0 !important; border-radius: 12px !important; }
 
 /* Alerts */
-div[data-testid="stAlert"] { border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); }
+div[data-testid="stAlert"] { border-radius: 14px; border: 1px solid rgba(59,42,32,0.18); background: #fffaf0; }
 
 /* Dividers */
-hr { border-color: rgba(255,255,255,0.10) !important; margin: 2rem 0 !important; }
+hr { border-color: rgba(59,42,32,0.14) !important; margin: 2rem 0 !important; }
 
 /* Markdown tables (Model Comparison explainer) */
 .stMarkdown table { border-collapse: collapse; width: 100%; }
-.stMarkdown table th { background: #161E30; color: #EAEEF6; font-family: 'Sora', sans-serif;
-  font-weight: 600; padding: 0.55rem 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.16); }
-.stMarkdown table td { padding: 0.5rem 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.08); color: #8B93A7; }
+.stMarkdown table th { background: #fff3dc; color: #2a1a10; font-family: 'DM Sans', sans-serif;
+  font-weight: 700; padding: 0.55rem 0.8rem; border-bottom: 1px solid rgba(59,42,32,0.26); }
+.stMarkdown table td { padding: 0.5rem 0.8rem; border-bottom: 1px solid rgba(59,42,32,0.10); color: #5a4234; }
 
 /* Winner reveal card */
-.winner-card { text-align: center; background: linear-gradient(180deg, rgba(23,217,190,0.12), #131A2A 68%);
-  border: 1px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 1.5rem 1rem 1.2rem; margin-bottom: 0.9rem; }
-.winner-label { color: #8B93A7; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.09em;
-  font-weight: 700; margin-bottom: 0.35rem; }
-.winner-name { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.65rem; color: #EAEEF6; }
+.winner-card { text-align: center; background: #fffaf0; border: 1px solid rgba(59,42,32,0.14);
+  border-radius: 18px; padding: 1.6rem 1rem 1.4rem; margin-bottom: 0.9rem;
+  box-shadow: 0 10px 28px -18px rgba(59,42,32,0.6); }
+.winner-label { color: #7a6354; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em;
+  font-weight: 700; margin-bottom: 0.7rem; }
+.winner-name { font-family: 'Lora', Georgia, serif; font-weight: 600; font-size: 1.5rem; color: #2a1a10; line-height: 1.2; }
 
-/* Team badges */
+/* Team stamps: flat ring + initials, no gradients */
 .team-badge { border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--tc) 82%, white 18%), var(--tc) 62%);
-  color: #ffffff; font-family: 'Sora', sans-serif; font-weight: 800; letter-spacing: -0.02em;
-  box-shadow: 0 0 0 3px rgba(255,255,255,0.08), 0 10px 26px -8px color-mix(in srgb, var(--tc) 70%, transparent);
-  text-shadow: 0 1px 3px rgba(0,0,0,0.4); flex-shrink: 0; }
+  background: #fffaf0; border: 3px solid var(--tc); color: #3b2a20;
+  font-family: 'DM Sans', sans-serif; font-weight: 700; letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 3px #fffaf0, inset 0 0 0 4px rgba(59,42,32,0.22); flex-shrink: 0; }
 
 /* Matchup banner (Predictor tab) */
-.matchup-banner { display: flex; align-items: center; justify-content: center; gap: 2.2rem;
-  background: radial-gradient(ellipse at 50% 0%, rgba(23,217,190,0.10), transparent 70%), #131A2A;
-  border: 1px solid rgba(255,255,255,0.10); border-radius: 18px; padding: 1.5rem 1rem;
-  margin: 0.3rem 0 1.3rem; }
-.matchup-team { display: flex; flex-direction: column; align-items: center; gap: 0.55rem; }
-.matchup-team-name { font-family: 'Sora', sans-serif; font-weight: 700; font-size: 0.86rem;
-  color: #EAEEF6; text-align: center; max-width: 150px; }
-.matchup-vs { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.4rem;
-  color: #5B6478; letter-spacing: 0.06em; }
+.matchup-banner { display: flex; align-items: center; justify-content: center; gap: 2.6rem;
+  background: #fffaf0; border: 1px solid rgba(59,42,32,0.14); border-radius: 20px; padding: 1.7rem 1rem;
+  margin: 0.3rem 0 1.4rem; box-shadow: 0 10px 28px -20px rgba(59,42,32,0.6); }
+.matchup-team { display: flex; flex-direction: column; align-items: center; gap: 0.65rem; }
+.matchup-team-name { font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 0.9rem;
+  color: #3b2a20; text-align: center; max-width: 160px; }
+.matchup-vs { font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.2em; color: #e63946; }
 
 /* Footer */
 .app-footer { margin-top: 2.6rem; text-align: center; }
-.app-footer-line { height: 1px; background: rgba(255,255,255,0.10); margin-bottom: 1.3rem; }
+.app-footer-line { height: 1px; background: rgba(59,42,32,0.16); margin-bottom: 1.3rem; }
 .footer-chips { display: flex; gap: 0.4rem; justify-content: center; flex-wrap: wrap; margin-bottom: 0.7rem; }
-.footer-chips span { background: #131A2A; border: 1px solid rgba(255,255,255,0.10); color: #8B93A7;
-  padding: 0.3rem 0.7rem; border-radius: 8px; font-size: 0.72rem; font-weight: 600; }
-.footer-text { color: #5B6478; font-size: 0.76rem; }
+.footer-chips span { background: #fffaf0; border: 1px solid rgba(59,42,32,0.14); color: #5a4234;
+  padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.72rem; font-weight: 500; }
+.footer-text { color: #7a6354; font-size: 0.78rem; font-family: 'Lora', Georgia, serif; }
+
+/* Stadium backdrop: floodlights + cricket balls (fixed, behind content) */
+.stApp, [data-testid="stAppViewContainer"] {
+  background-color: #fff1d6;
+  background-image:
+    radial-gradient(ellipse 45% 40% at 6% 0%, rgba(255,246,200,0.95), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 94% 0%, rgba(255,246,200,0.95), transparent 70%),
+    linear-gradient(180deg, #bfe1fb 0%, #e8f2ee 22%, #fff1d6 48%, #ffe3b3 100%);
+  background-attachment: fixed;
+}
+.decor { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.decor .rig { position: absolute; top: 14px; width: 150px; height: 96px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20150%2096%22%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%22144%22%20height%3D%2280%22%20rx%3D%2210%22%20fill%3D%22%234a3a30%22/%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2224%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2224%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%2274%22%20cy%3D%2224%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%2298%22%20cy%3D%2224%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%22122%22%20cy%3D%2224%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2250%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%2274%22%20cy%3D%2250%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%2298%22%20cy%3D%2250%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%22122%22%20cy%3D%2250%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2276%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2276%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%2274%22%20cy%3D%2276%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%2298%22%20cy%3D%2276%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Ccircle%20cx%3D%22122%22%20cy%3D%2276%22%20r%3D%229%22%20fill%3D%22%23fff6c8%22/%3E%3Crect%20x%3D%2268%22%20y%3D%2283%22%20width%3D%2214%22%20height%3D%2213%22%20fill%3D%22%234a3a30%22/%3E%3C/svg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 0 22px rgba(255,236,150,0.95)); }
+.decor .rig.l { left: 3%; }
+.decor .rig.r { right: 3%; }
+.decor .beam { position: absolute; top: 60px; width: 52vw; height: 130vh; opacity: .55; filter: blur(14px);
+  background: linear-gradient(180deg, rgba(255,243,176,0.85), rgba(255,243,176,0) 70%); }
+.decor .beam.l { left: -4%; transform-origin: 8% 0; transform: rotate(-24deg); clip-path: polygon(10% 0, 28% 0, 96% 100%, 0 100%); }
+.decor .beam.r { right: -4%; transform-origin: 92% 0; transform: rotate(24deg); clip-path: polygon(72% 0, 90% 0, 100% 100%, 4% 100%); }
+.decor .grass { position: absolute; left: 0; right: 0; bottom: 0; height: 90px;
+  background: linear-gradient(180deg, rgba(43,182,115,0), rgba(43,182,115,0.28)); }
+.main .block-container, [data-testid="stMainBlockContainer"] { position: relative; z-index: 1; }
 </style>
 """
 st.markdown(CSS, unsafe_allow_html=True)
+st.markdown(
+    """
+    <div class="decor">
+      <div class="beam l"></div><div class="beam r"></div>
+      <div class="rig l"></div><div class="rig r"></div>
+      <div class="grass"></div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
 
 
 # ── Load cached artifacts ─────────────────────────────────────────────────────
@@ -200,24 +229,24 @@ def load_model_results():
 
 
 TEAM_COLORS = {
-    "Mumbai Indians": "#004BA0",
-    "Chennai Super Kings": "#FDB913",
-    "Royal Challengers Bangalore": "#EC1C24",
-    "Kolkata Knight Riders": "#3A225D",
-    "Delhi Capitals": "#0078BC",
-    "Delhi Daredevils": "#0078BC",
-    "Rajasthan Royals": "#E8218C",
-    "Punjab Kings": "#ED1B24",
-    "Kings XI Punjab": "#ED1B24",
-    "Sunrisers Hyderabad": "#FF6600",
-    "Gujarat Titans": "#1C4E9D",
-    "Lucknow Super Giants": "#A72056",
-    "Deccan Chargers": "#F5A623",
-    "Kochi Tuskers Kerala": "#0055A5",
-    "Rising Pune Supergiant": "#9B2335",
-    "Rising Pune Supergiants": "#9B2335",
-    "Pune Warriors": "#004E98",
-    "Gujarat Lions": "#FF5900",
+    "Mumbai Indians": "#1d6fd1",
+    "Chennai Super Kings": "#ffc20e",
+    "Royal Challengers Bangalore": "#e11d2e",
+    "Kolkata Knight Riders": "#6b3fa0",
+    "Delhi Capitals": "#1f9bd7",
+    "Delhi Daredevils": "#1f9bd7",
+    "Rajasthan Royals": "#ec3b94",
+    "Punjab Kings": "#f26a4f",
+    "Kings XI Punjab": "#f26a4f",
+    "Sunrisers Hyderabad": "#ff7a1a",
+    "Gujarat Titans": "#243b7a",
+    "Lucknow Super Giants": "#c4326b",
+    "Deccan Chargers": "#d9a02b",
+    "Kochi Tuskers Kerala": "#14a09a",
+    "Rising Pune Supergiant": "#a8452f",
+    "Rising Pune Supergiants": "#a8452f",
+    "Pune Warriors": "#3d7ab5",
+    "Gujarat Lions": "#f2561d",
 }
 
 TEAM_ABBR = {
@@ -250,10 +279,10 @@ def team_abbr(name):
 
 
 def team_badge(name, size=64):
-    """Original crest-style badge: team-brand-color gradient + initials. No third-party logos."""
-    color = TEAM_COLORS.get(name, TEAL)
+    """Flat team stamp: ring in the team colour + initials. No third-party logos."""
+    color = TEAM_COLORS.get(name, ACCENT)
     abbr = team_abbr(name)
-    font_size = round(size * 0.34)
+    font_size = round(size * 0.30)
     return (
         f'<div class="team-badge" style="--tc:{color}; width:{size}px; height:{size}px; '
         f'font-size:{font_size}px;">{abbr}</div>'
@@ -288,10 +317,10 @@ def theme_chart(fig, height=None, y_categoryorder=None, x_range=None, y_range=No
     layout_kwargs = dict(
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter, sans-serif", color=TEXT, size=12),
-        title_font=dict(family="Sora, sans-serif", size=15, color=TEXT),
-        margin=dict(t=48, b=36, l=10, r=16),
-        hoverlabel=dict(bgcolor=CARD2, font_family="Inter, sans-serif", font_color=TEXT, bordercolor=BORDER),
+        font=dict(family="DM Sans, sans-serif", color=TEXT, size=12),
+        title_font=dict(family="DM Sans, sans-serif", size=15, color=TEXT),
+        margin=dict(t=48, b=36, l=10, r=34),
+        hoverlabel=dict(bgcolor=CARD2, font_family="DM Sans, sans-serif", font_color=TEXT, bordercolor=BORDER),
         legend=dict(font=dict(color=TEXT_DIM, size=11)),
     )
     if height:
@@ -301,8 +330,8 @@ def theme_chart(fig, height=None, y_categoryorder=None, x_range=None, y_range=No
     if y_categoryorder:
         layout_kwargs["yaxis"] = {"categoryorder": y_categoryorder}
     fig.update_layout(**layout_kwargs)
-    fig.update_xaxes(gridcolor=GRID, zerolinecolor=GRID, linecolor=BORDER, tickfont=dict(color=TEXT_DIM, size=11))
-    fig.update_yaxes(gridcolor=GRID, zerolinecolor=GRID, linecolor=BORDER, tickfont=dict(color=TEXT_DIM, size=11))
+    fig.update_xaxes(automargin=True, gridcolor=GRID, zerolinecolor=GRID, linecolor=BORDER, tickfont=dict(color=TEXT_DIM, size=11))
+    fig.update_yaxes(automargin=True, gridcolor=GRID, zerolinecolor=GRID, linecolor=BORDER, tickfont=dict(color=TEXT_DIM, size=11))
     if x_range:
         fig.update_xaxes(range=x_range)
     if y_range:
@@ -312,28 +341,29 @@ def theme_chart(fig, height=None, y_categoryorder=None, x_range=None, y_range=No
 
 def gauge(prob, title="Win Probability"):
     fig = go.Figure(go.Indicator(
-        mode="gauge+number",
+        mode="gauge",
         value=prob * 100,
-        title={"text": title, "font": {"size": 14, "family": "Inter, sans-serif", "color": TEXT_DIM}},
-        number={"suffix": "%", "font": {"size": 32, "family": "Sora, sans-serif", "color": TEXT}},
+        title={"text": title, "font": {"size": 14, "family": "DM Sans, sans-serif", "color": TEXT_DIM}},
         gauge={
             "axis": {"range": [0, 100], "tickwidth": 0, "showticklabels": False},
-            "bar": {"color": TEAL if prob >= 0.5 else DANGER, "thickness": 0.28},
-            "bgcolor": "rgba(255,255,255,0.04)",
+            "bar": {"color": ACCENT if prob >= 0.5 else DANGER, "thickness": 0.3},
+            "bgcolor": "rgba(59,42,32,0.05)",
             "borderwidth": 0,
             "steps": [
-                {"range": [0, 40], "color": "rgba(240,89,107,0.12)"},
-                {"range": [40, 60], "color": "rgba(244,196,48,0.10)"},
-                {"range": [60, 100], "color": "rgba(23,217,190,0.12)"},
+                {"range": [0, 40], "color": "rgba(180,71,47,0.14)"},
+                {"range": [40, 60], "color": "rgba(240,181,74,0.18)"},
+                {"range": [60, 100], "color": "rgba(95,122,63,0.16)"},
             ],
             "threshold": {"line": {"color": TEXT_DIM, "width": 2}, "thickness": 0.75, "value": 50},
         },
     ))
+    fig.add_annotation(x=0.5, y=0.06, xref="paper", yref="paper", showarrow=False,
+                       text=f"<b>{prob * 100:.1f}%</b>", font=dict(size=30, family="DM Sans, sans-serif", color=TEXT))
     fig.update_layout(
-        height=220,
-        margin=dict(t=44, b=8, l=24, r=24),
+        height=250,
+        margin=dict(t=48, b=34, l=24, r=24),
         paper_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter, sans-serif", color=TEXT),
+        font=dict(family="DM Sans, sans-serif", color=TEXT),
     )
     return fig
 
@@ -355,10 +385,10 @@ except Exception as e:
 st.markdown(
     """
     <div class="hero">
-      <div class="hero-badge">🏏</div>
-      <h1>IPL Match Predictor <span>Pro</span></h1>
-      <p class="hero-sub">ML win-probability engine trained on 2008–2024 ball-by-ball IPL data ·
-      XGBoost · LightGBM · Optuna</p>
+      <h1>IPL Match Predictor</h1>
+      <span class="hero-script">who wins, ball by ball</span>
+      <p class="hero-sub">A win-probability engine trained on 2008–2024 ball-by-ball IPL data,
+      built with XGBoost, LightGBM and Optuna.</p>
     </div>
     """,
     unsafe_allow_html=True,
@@ -369,7 +399,7 @@ if not models_ready:
     st.exception(load_error)
     st.stop()
 
-tabs = st.tabs(["📊 EDA Explorer", "🎯 Pre-Match Predictor", "📈 Live Win Probability", "🤖 Model Comparison", "🏆 Team Analytics"])
+tabs = st.tabs(["EDA Explorer", "Pre-Match Predictor", "Live Win Probability", "Model Comparison", "Team Analytics"])
 
 # ═══════════════════════════════════════════════════════════════════
 # TAB 1 — EDA Explorer
@@ -396,7 +426,7 @@ with tabs[0]:
         toss_rate.columns = ["Decision", "Win Rate"]
         toss_rate["Win Rate %"] = toss_rate["Win Rate"] * 100
         fig2 = px.bar(toss_rate, x="Decision", y="Win Rate %", color="Decision",
-                      color_discrete_sequence=[BLUE, TEAL],
+                      color_discrete_sequence=[SKY, ACCENT],
                       title="Win Rate After Winning Toss (by Decision)")
         theme_chart(fig2, showlegend=False, y_range=[0, 100])
         st.plotly_chart(fig2, use_container_width=True)
@@ -422,7 +452,7 @@ with tabs[0]:
         venue_wins.columns = ["Venue", "Matches"]
         venue_wins = venue_wins.sort_values("Matches", ascending=False).head(12)
         fig4 = px.bar(venue_wins, x="Matches", y="Venue", orientation="h",
-                      color="Matches", color_continuous_scale="Teal",
+                      color="Matches", color_continuous_scale=SCALE_AMBER,
                       title="Most Matches Hosted (Top 12 Venues)")
         theme_chart(fig4, showlegend=False, y_categoryorder="total ascending")
         st.plotly_chart(fig4, use_container_width=True)
@@ -454,7 +484,7 @@ with tabs[0]:
             h2h_data.append(row_data)
 
         h2h_df = pd.DataFrame(h2h_data).set_index("Team")
-        fig5 = px.imshow(h2h_df, text_auto=True, color_continuous_scale="RdYlGn",
+        fig5 = px.imshow(h2h_df, text_auto=True, color_continuous_scale=SCALE_DIVERGING,
                          zmin=0, zmax=100, title="Win % (row team beats column team)")
         theme_chart(fig5, height=450)
         st.plotly_chart(fig5, use_container_width=True)
@@ -464,13 +494,13 @@ with tabs[0]:
     rc1, rc2 = st.columns(2)
     with rc1:
         runs_wins = valid[valid["result"] == "runs"].dropna(subset=["result_margin"])
-        fig6 = px.histogram(runs_wins, x="result_margin", nbins=30, color_discrete_sequence=[BLUE],
+        fig6 = px.histogram(runs_wins, x="result_margin", nbins=30, color_discrete_sequence=[SKY],
                             title="Win by Runs — Margin Distribution")
         theme_chart(fig6)
         st.plotly_chart(fig6, use_container_width=True)
     with rc2:
         wkt_wins = valid[valid["result"] == "wickets"].dropna(subset=["result_margin"])
-        fig7 = px.histogram(wkt_wins, x="result_margin", nbins=10, color_discrete_sequence=[TEAL],
+        fig7 = px.histogram(wkt_wins, x="result_margin", nbins=10, color_discrete_sequence=[ACCENT],
                             title="Win by Wickets — Margin Distribution")
         theme_chart(fig7)
         st.plotly_chart(fig7, use_container_width=True)
@@ -534,7 +564,7 @@ with tabs[1]:
                   <div class="winner-label">Predicted Winner</div>
                   <div style="display:flex; align-items:center; justify-content:center; gap:0.7rem; margin-top:0.3rem;">
                     {team_badge(winner, 44)}
-                    <div class="winner-name">🏆 {winner}</div>
+                    <div class="winner-name">{winner}</div>
                   </div>
                 </div>
                 """,
@@ -577,14 +607,14 @@ with tabs[1]:
 
             # Probability bar
             fig_bar = go.Figure()
-            fig_bar.add_trace(go.Bar(name=team1, x=[t1p * 100], y=[""], orientation="h",
-                                     marker_color=TEAM_COLORS.get(team1, BLUE), text=f"{t1p*100:.1f}%",
+            fig_bar.add_trace(go.Bar(name=team_abbr(team1), x=[t1p * 100], y=[""], orientation="h",
+                                     marker_color=TEAM_COLORS.get(team1, SKY), text=f"{t1p*100:.1f}%",
                                      textposition="inside"))
-            fig_bar.add_trace(go.Bar(name=team2, x=[t2p * 100], y=[""], orientation="h",
-                                     marker_color=TEAM_COLORS.get(team2, TEAL), text=f"{t2p*100:.1f}%",
+            fig_bar.add_trace(go.Bar(name=team_abbr(team2), x=[t2p * 100], y=[""], orientation="h",
+                                     marker_color=TEAM_COLORS.get(team2, ACCENT), text=f"{t2p*100:.1f}%",
                                      textposition="inside"))
             theme_chart(fig_bar, height=80, showlegend=True)
-            fig_bar.update_layout(barmode="stack", margin=dict(t=5, b=5, l=5, r=5))
+            fig_bar.update_layout(barmode="stack", margin=dict(t=5, b=5, l=5, r=110))
             fig_bar.update_xaxes(range=[0, 100], visible=False)
             fig_bar.update_yaxes(visible=False)
             st.plotly_chart(fig_bar, use_container_width=True)
@@ -600,17 +630,17 @@ with tabs[1]:
 
         fig_radar = go.Figure()
         fig_radar.add_trace(go.Scatterpolar(r=t1_vals + [t1_vals[0]], theta=cats + [cats[0]],
-                                             fill="toself", name=team1,
-                                             line_color=TEAM_COLORS.get(team1, BLUE)))
+                                             fill="toself", name=team_abbr(team1),
+                                             line_color=TEAM_COLORS.get(team1, SKY)))
         fig_radar.add_trace(go.Scatterpolar(r=t2_vals + [t2_vals[0]], theta=cats + [cats[0]],
-                                             fill="toself", name=team2,
-                                             line_color=TEAM_COLORS.get(team2, TEAL)))
+                                             fill="toself", name=team_abbr(team2),
+                                             line_color=TEAM_COLORS.get(team2, ACCENT)))
         theme_chart(fig_radar, height=350)
         fig_radar.update_layout(polar=dict(
-            bgcolor="rgba(255,255,255,0.03)",
+            bgcolor="rgba(59,42,32,0.04)",
             radialaxis=dict(range=[0, 1], gridcolor=GRID, linecolor=BORDER, tickfont=dict(color=TEXT_DIM, size=9)),
             angularaxis=dict(gridcolor=GRID, linecolor=BORDER, tickfont=dict(color=TEXT_DIM, size=10)),
-        ))
+        ), margin=dict(t=48, b=36, l=10, r=120))
         st.plotly_chart(fig_radar, use_container_width=True)
 
 
@@ -662,10 +692,10 @@ with tabs[2]:
 
     fig_curve = px.line(curve_df, x="Over", y="Win Probability %",
                         title=f"Simulated Chase: {sim_rpo} RPO, {sim_wpo} WPO",
-                        color_discrete_sequence=[TEAL], markers=True)
+                        color_discrete_sequence=[ACCENT], markers=True)
     theme_chart(fig_curve, y_range=[0, 100])
-    fig_curve.add_hline(y=50, line_dash="dash", line_color="rgba(255,255,255,0.35)")
-    fig_curve.add_vline(x=live_over, line_dash="dot", line_color=GOLD,
+    fig_curve.add_hline(y=50, line_dash="dash", line_color="rgba(59,42,32,0.45)")
+    fig_curve.add_vline(x=live_over, line_dash="dot", line_color=SUN,
                         annotation_text="Current Over", annotation_position="top right",
                         annotation_font_color=TEXT_DIM)
     st.plotly_chart(fig_curve, use_container_width=True)
@@ -684,10 +714,10 @@ with tabs[2]:
             hist["Historical Win %"] = hist["Historical Win %"] * 100
             hist["Runs at this Over"] = hist["Runs at this Over"].astype(str)
             fig_hist = px.bar(hist, x="Runs at this Over", y="Historical Win %",
-                              color_discrete_sequence=[BLUE],
+                              color_discrete_sequence=[SKY],
                               title=f"Historical Win % at Over {live_over} with {live_wickets} wickets down")
             theme_chart(fig_hist)
-            fig_hist.add_hline(y=50, line_dash="dash", line_color="rgba(255,255,255,0.35)")
+            fig_hist.add_hline(y=50, line_dash="dash", line_color="rgba(59,42,32,0.45)")
             fig_hist.update_layout(xaxis_tickangle=-30)
             st.plotly_chart(fig_hist, use_container_width=True)
         else:
@@ -720,7 +750,7 @@ with tabs[3]:
             "Accuracy": [float(r["Test Accuracy"].strip("%")) for _, r in sum_df.iterrows()],
         })
         fig_acc = px.bar(acc_df, x="Accuracy", y="Model", orientation="h",
-                         color="Accuracy", color_continuous_scale="Teal",
+                         color="Accuracy", color_continuous_scale=SCALE_AMBER,
                          title="Test Accuracy (%)")
         theme_chart(fig_acc, y_categoryorder="total ascending", x_range=[40, 85])
         st.plotly_chart(fig_acc, use_container_width=True)
@@ -731,7 +761,7 @@ with tabs[3]:
             "AUC": [float(r["Test AUC"]) for _, r in sum_df.iterrows()],
         })
         fig_auc = px.bar(auc_df, x="AUC", y="Model", orientation="h",
-                         color="AUC", color_continuous_scale="Blues",
+                         color="AUC", color_continuous_scale=SCALE_COFFEE,
                          title="ROC-AUC Score")
         theme_chart(fig_auc, y_categoryorder="total ascending", x_range=[0.4, 1.0])
         st.plotly_chart(fig_auc, use_container_width=True)
@@ -761,7 +791,7 @@ with tabs[3]:
         }).sort_values("Importance", ascending=False)
 
         fig_imp = px.bar(imp_df, x="Importance", y="Feature", orientation="h",
-                         color="Importance", color_continuous_scale="Teal",
+                         color="Importance", color_continuous_scale=SCALE_AMBER,
                          title=f"Feature Importance — {sel_model_name}")
         theme_chart(fig_imp, y_categoryorder="total ascending")
         st.plotly_chart(fig_imp, use_container_width=True)
@@ -803,7 +833,7 @@ with tabs[4]:
     st.markdown(
         f"""<div style="display:flex; align-items:center; gap:0.8rem; margin: 0.2rem 0 1.1rem;">
         {team_badge(sel_team, 48)}
-        <div style="font-family:'Sora',sans-serif; font-weight:700; font-size:1.15rem; color:#EAEEF6;">{sel_team}</div>
+        <div style="font-family:'DM Sans',sans-serif; font-weight:700; font-size:1.25rem; color:#2a1a10;">{sel_team}</div>
         </div>""",
         unsafe_allow_html=True,
     )
@@ -827,10 +857,10 @@ with tabs[4]:
         season_perf.columns = ["Season", "Wins", "Matches"]
         season_perf["Win %"] = season_perf["Wins"] / season_perf["Matches"] * 100
         fig_sp = px.bar(season_perf, x="Season", y="Win %", color="Win %",
-                        color_continuous_scale="Teal",
+                        color_continuous_scale=SCALE_AMBER,
                         title=f"{sel_team} — Season Win %")
-        theme_chart(fig_sp)
-        fig_sp.add_hline(y=50, line_dash="dash", line_color="rgba(255,255,255,0.35)")
+        theme_chart(fig_sp, y_range=[0, 100])
+        fig_sp.add_hline(y=50, line_dash="dash", line_color="rgba(59,42,32,0.45)")
         fig_sp.update_layout(xaxis_tickangle=-45)
         st.plotly_chart(fig_sp, use_container_width=True)
 
@@ -841,7 +871,7 @@ with tabs[4]:
         venue_perf["Win %"] = venue_perf["Wins"] / venue_perf["Matches"] * 100
         venue_perf = venue_perf.sort_values("Win %", ascending=False).head(10)
         fig_vp = px.bar(venue_perf, x="Win %", y="Venue", orientation="h",
-                        color="Win %", color_continuous_scale="Blues",
+                        color="Win %", color_continuous_scale=SCALE_COFFEE,
                         title=f"{sel_team} — Win % by Venue (min 3 matches)")
         theme_chart(fig_vp, y_categoryorder="total ascending")
         st.plotly_chart(fig_vp, use_container_width=True)
@@ -874,23 +904,24 @@ with tabs[4]:
     toss_impact.columns = ["Toss Result", "Match Win Rate"]
     toss_impact["Match Win Rate %"] = toss_impact["Match Win Rate"] * 100
     fig_toss = px.bar(toss_impact, x="Toss Result", y="Match Win Rate %",
-                      color="Toss Result", color_discrete_sequence=[TEAL, TEXT_FAINT],
+                      color="Toss Result", color_discrete_sequence=[ACCENT, TEXT_FAINT],
                       title=f"Does Winning Toss Help {sel_team}?")
     theme_chart(fig_toss, showlegend=False, y_range=[0, 100])
-    fig_toss.add_hline(y=50, line_dash="dash", line_color="rgba(255,255,255,0.35)")
+    fig_toss.add_hline(y=50, line_dash="dash", line_color="rgba(59,42,32,0.45)")
     st.plotly_chart(fig_toss, use_container_width=True)
 
 
 # ── Footer ─────────────────────────────────────────────────────────────────────
+best_acc = max(v["acc"] for v in model_results.values()) * 100
 st.markdown(
-    """
+    f"""
     <div class="app-footer">
       <div class="app-footer-line"></div>
       <div class="footer-chips">
         <span>Python</span><span>Pandas</span><span>scikit-learn</span><span>XGBoost</span>
         <span>LightGBM</span><span>Optuna</span><span>Streamlit</span><span>Plotly</span>
       </div>
-      <div class="footer-text">Trained on 1,000+ IPL matches (2008–2024) · Test accuracy ~65–72%</div>
+      <div class="footer-text">Trained on 1,000+ IPL matches (2008–2024) · Best pre-match test accuracy {best_acc:.1f}%</div>
     </div>
     """,
     unsafe_allow_html=True,
