@@ -2,6 +2,8 @@
 
 A Streamlit app that predicts IPL match outcomes before the toss and estimates the chasing team's win probability ball by ball during a run chase. It also has exploratory charts, a model comparison and a per-team deep dive.
 
+**Live demo:** https://ipl-predictor-rutviivasani.streamlit.app/ (free hosting: if it has been idle, the first load can take a minute to wake up)
+
 ![EDA Explorer](docs/screenshots/screen-eda.png)
 
 ## What it does
@@ -52,7 +54,6 @@ Measured on the held-out latest 20% of matches:
 - **The venue batting-average feature is computed over the whole dataset,** including matches after the one being predicted, so it leaks a little future information.
 - **Cross-validation inside training is shuffled, not time-ordered,** so those CV numbers are optimistic compared with the time-based test split above.
 - **The live model's score is likely too high.** It was checked with shuffled cross-validation on game states, so states from the same match appear in both training and validation. It can look more confident than it should, for example 86.6% for a chase of 100 off 60 balls at 80/2. A proper check would split by match.
-- No live deployment yet.
 
 ## Run it locally
 
