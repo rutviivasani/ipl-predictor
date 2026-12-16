@@ -797,25 +797,30 @@ with tabs[3]:
         st.plotly_chart(fig_imp, use_container_width=True)
 
     st.divider()
-    st.subheader("Why Accuracy Is ~65-72% (and Why That's Expected)")
-    st.markdown("""
-    IPL matches have genuine **inherent randomness** — player performance on the day, weather, dropped catches, no-balls.
-    Unlike chess, past data cannot fully capture these factors.
+    st.subheader("Why Accuracy Is Close to a Coin Flip (and Why That's Expected)")
+    _best_name = max(model_results, key=lambda k: model_results[k]["acc"])
+    _best_acc = model_results[_best_name]["acc"] * 100
+    st.markdown(f"""
+    IPL matches have genuine **inherent randomness**: player form on the day, toss, weather,
+    dropped catches. Past data cannot fully capture these factors.
 
-    A model that achieves **>65% accuracy** on IPL data is considered strong in academic literature.
-    Our improvement from **56% (basic features)** to **~65-72% (engineered features)** shows the
-    value of principled feature engineering over just throwing more models at raw data.
+    On a **time-based test split**, the best pre-match model here is **{_best_name}** at
+    **{_best_acc:.1f}% accuracy**, only a little above a 50% coin flip. The simpler models
+    did better than the tree ensembles, which usually means the extra complexity was
+    fitting noise in a small dataset (about 1,090 matches).
 
-    | Feature Type | Assignment | This Project |
-    |---|---|---|
-    | Features used | 6 static | 15 engineered |
-    | Best accuracy | 56.4% (SVM) | ~65-72% |
-    | H2H record | ❌ | ✅ |
-    | Rolling form | ❌ | ✅ |
-    | Venue-specific stats | ❌ | ✅ |
-    | Live probability model | ❌ | ✅ |
-    | Hyperparameter tuning | ❌ | ✅ Optuna |
-    | Cross-validation | ❌ | ✅ StratifiedKFold |
+    | What was done | Status |
+    |---|---|
+    | Head-to-head record | ✅ |
+    | Rolling team form | ✅ |
+    | Venue-specific stats | ✅ |
+    | Hyperparameter tuning | ✅ Optuna |
+    | Time-based train/test split | ✅ |
+    | Live win-probability model | ✅ (over-by-over, chase only) |
+
+    **Honest limits:** cross-validation inside training is shuffled, not temporal, and the
+    venue batting average uses the full dataset, so small leaks are possible. Treat the
+    pre-match output as a rough estimate, not a bet.
     """)
 
 
